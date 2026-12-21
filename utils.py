@@ -168,15 +168,16 @@ def sample_insertion_pose():
 
 ### helper functions
 
-def compute_dict_mean(epoch_dicts):
-    result = {k: None for k in epoch_dicts[0]}
-    num_items = len(epoch_dicts)
-    for k in result:
-        value_sum = 0
-        for epoch_dict in epoch_dicts:
-            value_sum += epoch_dict[k]
-        result[k] = value_sum / num_items
-    return result
+def compute_dict_mean(epoch_dicts, batch_sizes=None):
+    if batch_sizes is None:
+        batch_sizes = [1] * len(epoch_dicts)
+    if len(batch_sizes) != len(epoch_dicts):
+        raise ValueError('Expected one size per batch')
+    num_samples = sum(batch_sizes)
+    return {
+        key: sum(batch[key] * size for batch, size in zip(epoch_dicts, batch_sizes)) / num_samples
+        for key in epoch_dicts[0]
+    }
 
 def detach_dict(d):
     new_d = dict()

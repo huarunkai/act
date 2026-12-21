@@ -342,10 +342,12 @@ def train_bc(train_dataloader, val_dataloader, config):
         with torch.inference_mode():
             policy.eval()
             epoch_dicts = []
-            for batch_idx, data in enumerate(val_dataloader):
+            val_batch_sizes = []
+            for data in val_dataloader:
                 forward_dict = forward_pass(data, policy)
                 epoch_dicts.append(forward_dict)
-            epoch_summary = compute_dict_mean(epoch_dicts)
+                val_batch_sizes.append(data[0].shape[0])
+            epoch_summary = compute_dict_mean(epoch_dicts, val_batch_sizes)
             validation_history.append(epoch_summary)
 
             epoch_val_loss = epoch_summary['loss']
@@ -361,7 +363,8 @@ def train_bc(train_dataloader, val_dataloader, config):
         # training
         policy.train()
         optimizer.zero_grad()
-        for batch_idx, data in enumerate(train_dataloader):
+        train_batch_sizes = []
+        for data in train_dataloader:
             forward_dict = forward_pass(data, policy)
             # backward
             loss = forward_dict['loss']
@@ -369,7 +372,8 @@ def train_bc(train_dataloader, val_dataloader, config):
             optimizer.step()
             optimizer.zero_grad()
             train_history.append(detach_dict(forward_dict))
-        epoch_summary = compute_dict_mean(train_history[(batch_idx+1)*epoch:(batch_idx+1)*(epoch+1)])
+            train_batch_sizes.append(data[0].shape[0])
+        epoch_summary = compute_dict_mean(train_history[-len(train_batch_sizes):], train_batch_sizes)
         epoch_train_loss = epoch_summary['loss']
         print(f'Train loss: {epoch_train_loss:.5f}')
         summary_string = ''
